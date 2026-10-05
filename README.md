@@ -1,5 +1,7 @@
 # ScoutIQ
 
+**▶ [Watch the 90-second demo](https://youtu.be/YIibp0YaeXw)** · **[See my portfolio](https://iliass-elguaari.github.io)**
+
 ScoutIQ is a Java soccer squad analysis engine that ranks players by positional fit, compares players, generates lineups, analyzes team balance, recommends a bench, and saves/loads rosters from CSV files.
 
 The project was designed to be understandable without external frameworks while still demonstrating object-oriented programming, collections, algorithms, file I/O, sorting, data validation, and testing.
