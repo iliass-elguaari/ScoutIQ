@@ -13,7 +13,7 @@ The project was designed to be understandable without external frameworks while 
 - Position-specific suitability scoring from 0 to 100
 - Rank the top players for any supported position
 - Compare two players for a chosen role
-- Generate a smart lineup without reusing players
+- Generate the best possible lineup without reusing players (exact optimisation, not just greedy)
 - Supported formations:
   - 4-3-3
   - 4-4-2
@@ -30,9 +30,11 @@ ScoutIQ is more than a player database. The main logic is a role-based scoring s
 
 For example, the striker score values shooting more heavily, while a center-back score values defending and stamina more heavily. Players also receive a small bonus when the requested role matches their primary or secondary position.
 
-The lineup generator then walks through the spots in a formation and selects the highest-scoring unused player for each role. A HashSet is used to make sure the same player cannot be selected twice.
+ScoutIQ has two lineup builders.
 
-This is a greedy lineup algorithm. It is intentionally simple enough to explain clearly: it makes the best available choice for each position in order. It does not claim to mathematically guarantee the global best possible lineup.
+The greedy `LineupGenerator` walks through the spots in a formation and selects the highest-scoring unused player for each role. A HashSet makes sure the same player cannot be selected twice. It is quick and easy to explain, but the order matters: if a player is the best centre-back and an even better striker, greedy can lock them in at centre-back before it ever reaches the striker spot.
+
+The `OptimalLineupGenerator` fixes that. It treats the lineup as an assignment problem and solves it exactly with dynamic programming over subsets of spots. `best[i][mask]` is the highest total fit using the first `i` players to fill exactly the spots in `mask`. A formation has 11 spots, so there are only 2^11 = 2,048 masks, and the whole search costs about players x 2,048 x 11 steps. The menu uses this one, and the tests check it against both greedy and a brute-force search.
 
 ## Project Structure
 
@@ -42,6 +44,7 @@ ScoutIQ_Final/
 │   ├── Player.java
 │   ├── Formation.java
 │   ├── LineupGenerator.java
+│   ├── OptimalLineupGenerator.java
 │   ├── TeamAnalyzer.java
 │   ├── PlayerFileManager.java
 │   ├── ScoutIQ.java
@@ -65,17 +68,20 @@ Stores the positions required by a formation. LinkedHashMap is used so the lineu
 ### LineupGenerator
 Ranks players, finds the best available player for a role, builds a lineup, and recommends unused players for the bench.
 
+### OptimalLineupGenerator
+Finds the lineup with the highest total fit for a formation using subset dynamic programming, and fills as many spots as the roster allows when there are fewer than 11 players.
+
 ### TeamAnalyzer
 Calculates goalkeeping, defense, midfield, attack, and overall lineup scores.
 
 ### PlayerFileManager
-Handles saving and loading player data using CSV files.
+Handles saving and loading player data using CSV files. Names that contain commas or quotes are written as quoted CSV fields and read back intact.
 
 ### ScoutIQ
 Contains the console menu and connects all of the other classes together.
 
 ### ScoutIQTests
-Runs small automated checks for scoring, lineup uniqueness, ranking order, and team rating ranges.
+Runs automated checks for scoring, lineup uniqueness, ranking order, team rating ranges, the bench, CSV round trips, and the optimal lineup (against greedy and a brute-force search).
 
 ## How to Run on macOS / Linux
 
@@ -98,6 +104,8 @@ java -cp out ScoutIQ
 ```bash
 ./test.sh
 ```
+
+The same suite runs on GitHub Actions for every push and pull request.
 
 ## Example Flow
 
@@ -125,6 +133,7 @@ java -cp out ScoutIQ
 - Input validation
 - Simple automated testing
 - Greedy selection algorithm
+- Dynamic programming over subsets (bitmasks) for the exact best lineup
 
 ## Resume Bullet
 
