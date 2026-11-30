@@ -21,6 +21,8 @@ public class ScoutIQTests {
         testOptimalLineupNeverWorseThanGreedy();
         testOptimalLineupMatchesBruteForce();
         testOptimalLineupWithShortRoster();
+        testBenchSkipsStartersAndIsSortedByOverall();
+        testTeamRatingsForEmptyLineupAreZero();
 
         System.out.println();
         System.out.println("Tests passed: " + passed);
@@ -209,6 +211,42 @@ public class ScoutIQTests {
 
         check(lineup.size() == 11 && unique.size() == 3,
                 "Optimal lineup with only 3 players fills 3 spots and leaves the rest empty");
+    }
+
+    private static void testBenchSkipsStartersAndIsSortedByOverall() {
+        ArrayList<Player> players = makeRoster();
+        LineupGenerator generator = new LineupGenerator();
+        LinkedHashMap<String, Player> lineup = generator.generateLineup(players, Formation.create433());
+        ArrayList<Player> bench = generator.recommendBench(players, lineup, 5);
+
+        boolean noStarters = true;
+        for (Player player : bench) {
+            if (lineup.containsValue(player)) {
+                noStarters = false;
+            }
+        }
+
+        boolean sorted = true;
+        for (int i = 0; i < bench.size() - 1; i++) {
+            if (bench.get(i).getOverallRating() < bench.get(i + 1).getOverallRating()) {
+                sorted = false;
+            }
+        }
+
+        check(bench.size() == 3, "Bench holds only the 3 players left after an 11-player lineup from 14");
+        check(noStarters, "Bench never includes a starter");
+        check(sorted, "Bench is sorted from highest to lowest overall rating");
+    }
+
+    private static void testTeamRatingsForEmptyLineupAreZero() {
+        Formation formation = Formation.create433();
+        LinkedHashMap<String, Player> lineup = new LineupGenerator().generateLineup(new ArrayList<>(), formation);
+        TeamAnalyzer analyzer = new TeamAnalyzer();
+
+        check(analyzer.calculateOverallFit(lineup, formation) == 0
+                        && analyzer.calculateAttack(lineup, formation) == 0
+                        && analyzer.calculateGoalkeeping(lineup, formation) == 0,
+                "Team ratings are 0 for an empty roster instead of crashing");
     }
 
     private static ArrayList<Player> makeRoster() {
