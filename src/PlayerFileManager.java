@@ -36,6 +36,41 @@ public class PlayerFileManager {
         return value;
     }
 
+    /**
+     * Splits one CSV line into fields, honouring double-quoted fields
+     * (commas inside quotes stay in the field, and "" inside quotes is a literal quote).
+     */
+    public static String[] splitCsvLine(String line) {
+        ArrayList<String> fields = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean inQuotes = false;
+
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+
+            if (inQuotes) {
+                if (c == '"' && i + 1 < line.length() && line.charAt(i + 1) == '"') {
+                    current.append('"');
+                    i++;
+                } else if (c == '"') {
+                    inQuotes = false;
+                } else {
+                    current.append(c);
+                }
+            } else if (c == '"') {
+                inQuotes = true;
+            } else if (c == ',') {
+                fields.add(current.toString());
+                current.setLength(0);
+            } else {
+                current.append(c);
+            }
+        }
+
+        fields.add(current.toString());
+        return fields.toArray(new String[0]);
+    }
+
     public ArrayList<Player> loadPlayers(String fileName) {
         ArrayList<Player> players = new ArrayList<>();
 
@@ -54,7 +89,7 @@ public class PlayerFileManager {
                     continue;
                 }
 
-                String[] parts = line.split(",");
+                String[] parts = splitCsvLine(line);
 
                 if (parts.length != 9) {
                     System.out.println("Skipped invalid CSV line " + lineNumber + ".");
