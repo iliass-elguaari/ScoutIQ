@@ -1,3 +1,6 @@
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -12,6 +15,8 @@ public class ScoutIQTests {
         testLineupHasElevenUniquePlayers();
         testRankingOrder();
         testOverallFitRange();
+        testCsvRoundTripKeepsCommasAndQuotes();
+        testCsvLoadSkipsBadLines();
 
         System.out.println();
         System.out.println("Tests passed: " + passed);
@@ -65,6 +70,50 @@ public class ScoutIQTests {
         int fit = analyzer.calculateOverallFit(lineup, formation);
 
         check(fit >= 0 && fit <= 100, "Team overall fit stays in the 0-100 range");
+    }
+
+    private static void testCsvRoundTripKeepsCommasAndQuotes() {
+        ArrayList<Player> original = new ArrayList<>();
+        original.add(new Player("Silva, Bernardo", "CM", "RW", 78, 75, 90, 60, 92, 5));
+        original.add(new Player("Kevin \"KDB\" De Bruyne", "CAM", "CM", 72, 86, 94, 62, 85, 5));
+
+        try {
+            File file = File.createTempFile("scoutiq-roundtrip", ".csv");
+            file.deleteOnExit();
+            PlayerFileManager manager = new PlayerFileManager();
+            manager.savePlayers(original, file.getPath());
+            ArrayList<Player> loaded = manager.loadPlayers(file.getPath());
+
+            check(loaded.size() == 2, "CSV round trip keeps every player");
+            check(loaded.size() == 2 && loaded.get(0).getName().equals("Silva, Bernardo"),
+                    "CSV round trip keeps a comma inside a name");
+            check(loaded.size() == 2 && loaded.get(1).getName().equals("Kevin \"KDB\" De Bruyne"),
+                    "CSV round trip keeps quotes inside a name");
+            check(loaded.size() == 2 && loaded.get(0).getPassing() == 90,
+                    "CSV round trip keeps ratings after a quoted name");
+        } catch (IOException e) {
+            check(false, "CSV round trip could not create a temp file: " + e.getMessage());
+        }
+    }
+
+    private static void testCsvLoadSkipsBadLines() {
+        try {
+            File file = File.createTempFile("scoutiq-bad", ".csv");
+            file.deleteOnExit();
+            try (FileWriter writer = new FileWriter(file)) {
+                writer.write("name,primaryPosition,secondaryPosition,pace,shooting,passing,defending,stamina,goalkeeping\n");
+                writer.write("Good,ST,-,80,85,70,30,80,5\n");
+                writer.write("TooShort,ST,-,80\n");
+                writer.write("BadRating,ST,-,fast,85,70,30,80,5\n");
+                writer.write("\n");
+            }
+
+            ArrayList<Player> loaded = new PlayerFileManager().loadPlayers(file.getPath());
+            check(loaded.size() == 1 && loaded.get(0).getName().equals("Good"),
+                    "CSV load skips short lines, bad ratings and blank lines");
+        } catch (IOException e) {
+            check(false, "CSV bad-line test could not write a temp file: " + e.getMessage());
+        }
     }
 
     private static ArrayList<Player> makeRoster() {
