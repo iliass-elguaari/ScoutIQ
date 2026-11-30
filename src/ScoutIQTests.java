@@ -17,6 +17,10 @@ public class ScoutIQTests {
         testOverallFitRange();
         testCsvRoundTripKeepsCommasAndQuotes();
         testCsvLoadSkipsBadLines();
+        testOptimalLineupBeatsGreedyWhenOrderMatters();
+        testOptimalLineupNeverWorseThanGreedy();
+        testOptimalLineupMatchesBruteForce();
+        testOptimalLineupWithShortRoster();
 
         System.out.println();
         System.out.println("Tests passed: " + passed);
@@ -114,6 +118,97 @@ public class ScoutIQTests {
         } catch (IOException e) {
             check(false, "CSV bad-line test could not write a temp file: " + e.getMessage());
         }
+    }
+
+    private static void testOptimalLineupBeatsGreedyWhenOrderMatters() {
+        // A is the better centre-back but a far better striker. Greedy fills CB first,
+        // takes A there, and is left with B up front. The optimal lineup swaps them.
+        Player a = new Player("A", "ST", "-", 80, 95, 70, 85, 85, 5);
+        Player b = new Player("B", "CDM", "-", 70, 30, 70, 84, 80, 5);
+        ArrayList<Player> players = new ArrayList<>();
+        players.add(a);
+        players.add(b);
+
+        LinkedHashMap<String, String> spots = new LinkedHashMap<>();
+        spots.put("CB", "CB");
+        spots.put("ST", "ST");
+        Formation formation = new Formation("test", spots);
+
+        LinkedHashMap<String, Player> greedy = new LineupGenerator().generateLineup(players, formation);
+        LinkedHashMap<String, Player> optimal = new OptimalLineupGenerator().generateLineup(players, formation);
+
+        check(greedy.get("CB") == a, "Greedy lineup puts the first-listed spot's best player there");
+        check(optimal.get("ST") == a && optimal.get("CB") == b, "Optimal lineup moves A to striker");
+        check(OptimalLineupGenerator.totalFit(optimal, formation) > OptimalLineupGenerator.totalFit(greedy, formation),
+                "Optimal lineup has a higher total fit than greedy");
+    }
+
+    private static void testOptimalLineupNeverWorseThanGreedy() {
+        ArrayList<Player> players = makeRoster();
+        Formation[] formations = {Formation.create433(), Formation.create442(), Formation.create4231()};
+        boolean neverWorse = true;
+        boolean fullAndUnique = true;
+
+        for (Formation formation : formations) {
+            LinkedHashMap<String, Player> greedy = new LineupGenerator().generateLineup(players, formation);
+            LinkedHashMap<String, Player> optimal = new OptimalLineupGenerator().generateLineup(players, formation);
+
+            if (OptimalLineupGenerator.totalFit(optimal, formation) < OptimalLineupGenerator.totalFit(greedy, formation)) {
+                neverWorse = false;
+            }
+
+            Set<Player> unique = new HashSet<>(optimal.values());
+            if (unique.contains(null) || unique.size() != 11) {
+                fullAndUnique = false;
+            }
+        }
+
+        check(neverWorse, "Optimal lineup is never worse than greedy in any formation");
+        check(fullAndUnique, "Optimal lineup fills all 11 spots without reusing a player");
+    }
+
+    private static void testOptimalLineupMatchesBruteForce() {
+        ArrayList<Player> players = new ArrayList<>(makeRoster().subList(5, 12));
+        LinkedHashMap<String, String> spots = new LinkedHashMap<>();
+        spots.put("CM", "CM");
+        spots.put("ST", "ST");
+        spots.put("LW", "LW");
+        spots.put("CDM", "CDM");
+        Formation formation = new Formation("test", spots);
+
+        int bruteForceBest = bestByBruteForce(players, formation, new ArrayList<>(spots.keySet()), 0, new HashSet<>());
+        LinkedHashMap<String, Player> optimal = new OptimalLineupGenerator().generateLineup(players, formation);
+
+        check(OptimalLineupGenerator.totalFit(optimal, formation) == bruteForceBest,
+                "Optimal lineup matches a brute-force search over every assignment");
+    }
+
+    private static int bestByBruteForce(ArrayList<Player> players, Formation formation,
+                                        ArrayList<String> spots, int index, Set<Player> used) {
+        if (index == spots.size()) {
+            return 0;
+        }
+        String role = formation.getRoleForSpot(spots.get(index));
+        int best = Integer.MIN_VALUE;
+        for (Player player : players) {
+            if (used.add(player)) {
+                int total = player.getSuitabilityScore(role) + bestByBruteForce(players, formation, spots, index + 1, used);
+                best = Math.max(best, total);
+                used.remove(player);
+            }
+        }
+        return best;
+    }
+
+    private static void testOptimalLineupWithShortRoster() {
+        ArrayList<Player> players = new ArrayList<>(makeRoster().subList(0, 3));
+        LinkedHashMap<String, Player> lineup = new OptimalLineupGenerator().generateLineup(players, Formation.create433());
+
+        Set<Player> unique = new HashSet<>(lineup.values());
+        unique.remove(null);
+
+        check(lineup.size() == 11 && unique.size() == 3,
+                "Optimal lineup with only 3 players fills 3 spots and leaves the rest empty");
     }
 
     private static ArrayList<Player> makeRoster() {
