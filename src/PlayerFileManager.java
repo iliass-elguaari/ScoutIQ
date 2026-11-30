@@ -25,6 +25,17 @@ public class PlayerFileManager {
         }
     }
 
+    /**
+     * Wraps a value in double quotes when it contains a comma, a quote or a line break,
+     * doubling any quotes inside it, so names like "Silva, Bernardo" survive a save.
+     */
+    public static String escapeCsvField(String value) {
+        if (value.contains(",") || value.contains("\"") || value.contains("\n") || value.contains("\r")) {
+            return "\"" + value.replace("\"", "\"\"") + "\"";
+        }
+        return value;
+    }
+
     public ArrayList<Player> loadPlayers(String fileName) {
         ArrayList<Player> players = new ArrayList<>();
 

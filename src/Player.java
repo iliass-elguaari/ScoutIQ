@@ -152,7 +152,7 @@ public class Player {
     }
 
     public String toCsv() {
-        return name + "," + primaryPosition + "," + secondaryPosition + ","
+        return PlayerFileManager.escapeCsvField(name) + "," + primaryPosition + "," + secondaryPosition + ","
                 + pace + "," + shooting + "," + passing + ","
                 + defending + "," + stamina + "," + goalkeeping;
     }
