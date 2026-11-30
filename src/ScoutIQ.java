@@ -7,6 +7,7 @@ public class ScoutIQ {
     private static ArrayList<Player> players = new ArrayList<>();
     private static final Scanner scanner = new Scanner(System.in);
     private static final LineupGenerator lineupGenerator = new LineupGenerator();
+    private static final OptimalLineupGenerator optimalLineupGenerator = new OptimalLineupGenerator();
     private static final TeamAnalyzer teamAnalyzer = new TeamAnalyzer();
     private static final PlayerFileManager fileManager = new PlayerFileManager();
 
@@ -256,7 +257,8 @@ public class ScoutIQ {
             return;
         }
 
-        LinkedHashMap<String, Player> lineup = lineupGenerator.generateLineup(players, formation);
+        LinkedHashMap<String, Player> lineup = optimalLineupGenerator.generateLineup(players, formation);
+        LinkedHashMap<String, Player> greedyLineup = lineupGenerator.generateLineup(players, formation);
 
         System.out.println();
         System.out.println("SMART " + formation.getName() + " LINEUP");
@@ -273,6 +275,16 @@ public class ScoutIQ {
                 int score = player.getSuitabilityScore(role);
                 System.out.println(spot + ": " + player.getName() + " (fit " + score + "/100)");
             }
+        }
+
+        int bestTotal = OptimalLineupGenerator.totalFit(lineup, formation);
+        int greedyTotal = OptimalLineupGenerator.totalFit(greedyLineup, formation);
+        System.out.println();
+        if (bestTotal > greedyTotal) {
+            System.out.println("Total fit: " + bestTotal + " (" + (bestTotal - greedyTotal)
+                    + " more than filling spots one at a time in order)");
+        } else {
+            System.out.println("Total fit: " + bestTotal + " (best possible for this roster)");
         }
 
         printTeamAnalysis(lineup, formation);
