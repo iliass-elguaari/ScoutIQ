@@ -23,6 +23,10 @@ public class ScoutIQTests {
         testOptimalLineupWithShortRoster();
         testBenchSkipsStartersAndIsSortedByOverall();
         testTeamRatingsForEmptyLineupAreZero();
+        testAdvisorPicks442ForATwoStrikerSquad();
+        testAdvisorPicks4231ForADoublePivotSquad();
+        testAdvisorRanksEveryFormationBestFirst();
+        testAdvisorHandlesAShortSquad();
 
         System.out.println();
         System.out.println("Tests passed: " + passed);
@@ -247,6 +251,75 @@ public class ScoutIQTests {
                         && analyzer.calculateAttack(lineup, formation) == 0
                         && analyzer.calculateGoalkeeping(lineup, formation) == 0,
                 "Team ratings are 0 for an empty roster instead of crashing");
+    }
+
+    private static void testAdvisorPicks442ForATwoStrikerSquad() {
+        ArrayList<Player> squad = new ArrayList<>();
+        squad.add(new Player("Keeper", "GK", "-", 50, 10, 60, 30, 70, 90));
+        squad.add(new Player("Left Back", "LB", "-", 80, 40, 70, 80, 85, 5));
+        squad.add(new Player("Centre Back 1", "CB", "-", 65, 30, 65, 90, 85, 5));
+        squad.add(new Player("Centre Back 2", "CB", "-", 65, 30, 65, 88, 85, 5));
+        squad.add(new Player("Right Back", "RB", "-", 80, 40, 70, 80, 85, 5));
+        squad.add(new Player("Left Mid", "LM", "-", 85, 60, 80, 50, 90, 5));
+        squad.add(new Player("Central Mid 1", "CM", "-", 70, 55, 88, 70, 90, 5));
+        squad.add(new Player("Central Mid 2", "CM", "-", 70, 55, 86, 72, 90, 5));
+        squad.add(new Player("Right Mid", "RM", "-", 85, 60, 80, 50, 90, 5));
+        squad.add(new Player("Striker 1", "ST", "-", 80, 92, 40, 20, 80, 5));
+        squad.add(new Player("Striker 2", "ST", "-", 82, 90, 40, 20, 80, 5));
+
+        FormationAdvisor.Recommendation best = new FormationAdvisor().bestFormation(squad);
+        check(best.getFormation().getName().equals("4-4-2"), "Advisor picks 4-4-2 for a squad with two strikers and wide midfielders");
+    }
+
+    private static void testAdvisorPicks4231ForADoublePivotSquad() {
+        ArrayList<Player> squad = new ArrayList<>();
+        squad.add(new Player("Keeper", "GK", "-", 50, 10, 60, 30, 70, 90));
+        squad.add(new Player("Left Back", "LB", "-", 80, 40, 70, 80, 85, 5));
+        squad.add(new Player("Centre Back 1", "CB", "-", 65, 30, 65, 90, 85, 5));
+        squad.add(new Player("Centre Back 2", "CB", "-", 65, 30, 65, 88, 85, 5));
+        squad.add(new Player("Right Back", "RB", "-", 80, 40, 70, 80, 85, 5));
+        squad.add(new Player("Holding Mid 1", "CDM", "-", 60, 40, 85, 92, 92, 5));
+        squad.add(new Player("Holding Mid 2", "CDM", "-", 60, 40, 84, 90, 92, 5));
+        squad.add(new Player("Playmaker", "CAM", "-", 80, 85, 92, 30, 80, 5));
+        squad.add(new Player("Left Winger", "LW", "-", 92, 80, 78, 30, 82, 5));
+        squad.add(new Player("Right Winger", "RW", "-", 92, 80, 78, 30, 82, 5));
+        squad.add(new Player("Striker", "ST", "-", 85, 93, 60, 20, 82, 5));
+
+        FormationAdvisor.Recommendation best = new FormationAdvisor().bestFormation(squad);
+        check(best.getFormation().getName().equals("4-2-3-1"), "Advisor picks 4-2-3-1 for a squad built around two holding midfielders");
+    }
+
+    private static void testAdvisorRanksEveryFormationBestFirst() {
+        ArrayList<Player> players = makeRoster();
+        ArrayList<FormationAdvisor.Recommendation> ranked = new FormationAdvisor().rankFormations(players);
+
+        boolean sorted = true;
+        boolean matchesOptimal = true;
+        OptimalLineupGenerator optimal = new OptimalLineupGenerator();
+        for (int i = 0; i < ranked.size(); i++) {
+            FormationAdvisor.Recommendation r = ranked.get(i);
+            if (i > 0 && r.getTotalFit() > ranked.get(i - 1).getTotalFit()) {
+                sorted = false;
+            }
+            int expected = OptimalLineupGenerator.totalFit(optimal.generateLineup(players, r.getFormation()), r.getFormation());
+            if (r.getTotalFit() != expected) {
+                matchesOptimal = false;
+            }
+        }
+
+        check(ranked.size() == Formation.all().size(), "Advisor scores every supported formation");
+        check(sorted, "Advisor lists formations from highest to lowest total fit");
+        check(matchesOptimal, "Advisor's total fit matches the optimal lineup for each formation");
+    }
+
+    private static void testAdvisorHandlesAShortSquad() {
+        ArrayList<Player> squad = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            squad.add(new Player("Player " + i, "CM", "-", 70, 70, 70, 70, 70, 70));
+        }
+        FormationAdvisor.Recommendation best = new FormationAdvisor().bestFormation(squad);
+        check(best.getFilledSpots() == 5 && best.getAverageFit() == best.getTotalFit() / 5,
+                "Advisor handles a 5-player squad and averages over the filled spots only");
     }
 
     private static ArrayList<Player> makeRoster() {
