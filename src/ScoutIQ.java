@@ -9,6 +9,7 @@ public class ScoutIQ {
     private static final LineupGenerator lineupGenerator = new LineupGenerator();
     private static final OptimalLineupGenerator optimalLineupGenerator = new OptimalLineupGenerator();
     private static final TeamAnalyzer teamAnalyzer = new TeamAnalyzer();
+    private static final FormationAdvisor formationAdvisor = new FormationAdvisor();
     private static final PlayerFileManager fileManager = new PlayerFileManager();
 
     public static void main(String[] args) {
@@ -42,6 +43,8 @@ public class ScoutIQ {
                 loadPlayers();
             } else if (choice == 11) {
                 loadSampleRoster();
+            } else if (choice == 12) {
+                recommendFormation();
             } else if (choice == 0) {
                 running = false;
             } else {
@@ -73,6 +76,7 @@ public class ScoutIQ {
         System.out.println("9. Save roster to CSV");
         System.out.println("10. Load roster from CSV");
         System.out.println("11. Load built-in sample roster");
+        System.out.println("12. Find the best formation for this squad");
         System.out.println("0. Exit");
     }
 
@@ -289,6 +293,38 @@ public class ScoutIQ {
 
         printTeamAnalysis(lineup, formation);
         printBench(lineup);
+    }
+
+    private static void recommendFormation() {
+        if (players.size() < 11) {
+            System.out.println("You need at least 11 players to compare formations.");
+            return;
+        }
+
+        ArrayList<FormationAdvisor.Recommendation> ranked = formationAdvisor.rankFormations(players);
+
+        System.out.println();
+        System.out.println("BEST FORMATION FOR THIS SQUAD");
+        System.out.println("-----------------------------");
+        for (int i = 0; i < ranked.size(); i++) {
+            FormationAdvisor.Recommendation r = ranked.get(i);
+            System.out.println((i + 1) + ". " + r.getFormation().getName()
+                    + "  total fit " + r.getTotalFit()
+                    + " (average " + r.getAverageFit() + "/100 per player)");
+        }
+
+        FormationAdvisor.Recommendation best = ranked.get(0);
+        FormationAdvisor.Recommendation runnerUp = ranked.get(1);
+        System.out.println();
+        if (best.getTotalFit() == runnerUp.getTotalFit()) {
+            System.out.println(best.getFormation().getName() + " and " + runnerUp.getFormation().getName()
+                    + " suit this squad equally well.");
+        } else {
+            System.out.println("Play " + best.getFormation().getName() + ": "
+                    + (best.getTotalFit() - runnerUp.getTotalFit()) + " more total fit than "
+                    + runnerUp.getFormation().getName() + ".");
+        }
+        System.out.println("Pick option 8 and choose " + best.getFormation().getName() + " to see the lineup.");
     }
 
     private static void printTeamAnalysis(LinkedHashMap<String, Player> lineup, Formation formation) {
