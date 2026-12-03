@@ -14,6 +14,7 @@ The project was designed to be understandable without external frameworks while 
 - Rank the top players for any supported position
 - Compare two players for a chosen role
 - Generate the best possible lineup without reusing players (exact optimisation, not just greedy)
+- Recommend the formation that suits the squad best
 - Supported formations:
   - 4-3-3
   - 4-4-2
@@ -45,6 +46,7 @@ ScoutIQ_Final/
 │   ├── Formation.java
 │   ├── LineupGenerator.java
 │   ├── OptimalLineupGenerator.java
+│   ├── FormationAdvisor.java
 │   ├── TeamAnalyzer.java
 │   ├── PlayerFileManager.java
 │   ├── ScoutIQ.java
@@ -71,6 +73,9 @@ Ranks players, finds the best available player for a role, builds a lineup, and 
 ### OptimalLineupGenerator
 Finds the lineup with the highest total fit for a formation using subset dynamic programming, and fills as many spots as the roster allows when there are fewer than 11 players.
 
+### FormationAdvisor
+Answers "which formation should this squad play?". It builds the optimal lineup for 4-3-3, 4-4-2 and 4-2-3-1 and ranks them by total fit. Every formation has 11 spots, so the totals compare fairly: a squad with two real strikers and wide midfielders comes out as 4-4-2, a squad built around two holding midfielders comes out as 4-2-3-1. Menu option 12.
+
 ### TeamAnalyzer
 Calculates goalkeeping, defense, midfield, attack, and overall lineup scores.
 
@@ -81,7 +86,7 @@ Handles saving and loading player data using CSV files. Names that contain comma
 Contains the console menu and connects all of the other classes together.
 
 ### ScoutIQTests
-Runs automated checks for scoring, lineup uniqueness, ranking order, team rating ranges, the bench, CSV round trips, and the optimal lineup (against greedy and a brute-force search).
+Runs automated checks for scoring, lineup uniqueness, ranking order, team rating ranges, the bench, CSV round trips, the optimal lineup (against greedy and a brute-force search), and the formation advisor.
 
 ## How to Run on macOS / Linux
 
