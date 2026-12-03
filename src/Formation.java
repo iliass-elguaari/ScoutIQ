@@ -1,3 +1,4 @@
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -64,6 +65,15 @@ public class Formation {
         spots.put("RW", "RW");
         spots.put("ST", "ST");
         return new Formation("4-2-3-1", spots);
+    }
+
+    /** Every supported formation, in the same order as the menu. */
+    public static ArrayList<Formation> all() {
+        ArrayList<Formation> formations = new ArrayList<>();
+        formations.add(create433());
+        formations.add(create442());
+        formations.add(create4231());
+        return formations;
     }
 
     public static Formation fromChoice(int choice) {
