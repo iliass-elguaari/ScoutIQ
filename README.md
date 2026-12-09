@@ -80,13 +80,13 @@ Answers "which formation should this squad play?". It builds the optimal lineup 
 Calculates goalkeeping, defense, midfield, attack, and overall lineup scores.
 
 ### PlayerFileManager
-Handles saving and loading player data using CSV files. Names that contain commas or quotes are written as quoted CSV fields and read back intact.
+Handles saving and loading player data using CSV files. Names that contain commas or quotes are written as quoted CSV fields and read back intact. When loading, a row with a typo (an unknown position like `STR`, a rating outside 0 to 100, or no name) is skipped with a message that says which line and what is wrong, instead of quietly turning the player into a CM or capping the rating.
 
 ### ScoutIQ
 Contains the console menu and connects all of the other classes together.
 
 ### ScoutIQTests
-Runs automated checks for scoring, lineup uniqueness, ranking order, team rating ranges, the bench, CSV round trips, the optimal lineup (against greedy and a brute-force search), and the formation advisor.
+Runs automated checks for scoring, lineup uniqueness, ranking order, team rating ranges, the bench, CSV round trips and bad rows, the optimal lineup (against greedy and a brute-force search), and the formation advisor.
 
 ## How to Run on macOS / Linux
 
