@@ -71,6 +71,29 @@ public class PlayerFileManager {
         return fields.toArray(new String[0]);
     }
 
+    /**
+     * Returns what is wrong with one player row from a file, or null if it can be loaded as is.
+     */
+    static String findProblem(String name, String primaryPosition, String secondaryPosition,
+                              String[] ratingNames, int[] ratings) {
+        if (name.isEmpty()) {
+            return "the name is empty";
+        }
+        if (!Player.isValidPosition(primaryPosition)) {
+            return "unknown position \"" + primaryPosition + "\" (use GK, LB, CB, RB, CDM, CM, CAM, LM, RM, LW, RW or ST)";
+        }
+        boolean noSecondary = secondaryPosition.isEmpty() || secondaryPosition.equals("-");
+        if (!noSecondary && !Player.isValidPosition(secondaryPosition)) {
+            return "unknown secondary position \"" + secondaryPosition + "\" (use a position or -)";
+        }
+        for (int i = 0; i < ratings.length; i++) {
+            if (ratings[i] < 0 || ratings[i] > 100) {
+                return ratingNames[i] + " must be between 0 and 100, not " + ratings[i];
+            }
+        }
+        return null;
+    }
+
     public ArrayList<Player> loadPlayers(String fileName) {
         ArrayList<Player> players = new ArrayList<>();
 
@@ -106,6 +129,17 @@ public class PlayerFileManager {
                     int defending = Integer.parseInt(parts[6].trim());
                     int stamina = Integer.parseInt(parts[7].trim());
                     int goalkeeping = Integer.parseInt(parts[8].trim());
+
+                    // The Player constructor quietly fixes bad values (an unknown position becomes CM,
+                    // 150 becomes 100). That's fine for typed input, but in a file it usually means a
+                    // typo, and a striker silently turning into a midfielder is worse than a clear skip.
+                    String problem = findProblem(name, primaryPosition, secondaryPosition,
+                            new String[] {"pace", "shooting", "passing", "defending", "stamina", "goalkeeping"},
+                            new int[] {pace, shooting, passing, defending, stamina, goalkeeping});
+                    if (problem != null) {
+                        System.out.println("Skipped line " + lineNumber + ": " + problem + ".");
+                        continue;
+                    }
 
                     players.add(new Player(name, primaryPosition, secondaryPosition,
                             pace, shooting, passing, defending, stamina, goalkeeping));

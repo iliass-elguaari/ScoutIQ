@@ -17,6 +17,8 @@ public class ScoutIQTests {
         testOverallFitRange();
         testCsvRoundTripKeepsCommasAndQuotes();
         testCsvLoadSkipsBadLines();
+        testCsvLoadSkipsTyposInsteadOfGuessing();
+        testCsvLoadKeepsLowercaseAndEdgeRatings();
         testOptimalLineupBeatsGreedyWhenOrderMatters();
         testOptimalLineupNeverWorseThanGreedy();
         testOptimalLineupMatchesBruteForce();
@@ -123,6 +125,47 @@ public class ScoutIQTests {
                     "CSV load skips short lines, bad ratings and blank lines");
         } catch (IOException e) {
             check(false, "CSV bad-line test could not write a temp file: " + e.getMessage());
+        }
+    }
+
+    private static ArrayList<Player> loadLines(String... rows) throws IOException {
+        File file = File.createTempFile("scoutiq-rows", ".csv");
+        file.deleteOnExit();
+        try (FileWriter writer = new FileWriter(file)) {
+            writer.write("name,primaryPosition,secondaryPosition,pace,shooting,passing,defending,stamina,goalkeeping\n");
+            for (String row : rows) {
+                writer.write(row + "\n");
+            }
+        }
+        return new PlayerFileManager().loadPlayers(file.getPath());
+    }
+
+    private static void testCsvLoadSkipsTyposInsteadOfGuessing() {
+        try {
+            ArrayList<Player> loaded = loadLines(
+                    "Good,ST,RW,80,85,70,30,80,5",
+                    "Typo,STR,-,80,85,70,30,80,5",          // would have become a CM
+                    "BadSecond,CB,XYZ,70,40,70,88,85,5",
+                    "TooFast,RW,-,150,80,75,30,85,5",       // would have become 100
+                    "Negative,CB,-,70,40,70,-3,85,5",
+                    " ,CM,-,70,70,70,70,70,5");             // no name
+            check(loaded.size() == 1 && loaded.get(0).getName().equals("Good"),
+                    "CSV load skips unknown positions, out-of-range ratings and empty names instead of guessing");
+        } catch (IOException e) {
+            check(false, "CSV typo test could not write a temp file: " + e.getMessage());
+        }
+    }
+
+    private static void testCsvLoadKeepsLowercaseAndEdgeRatings() {
+        try {
+            ArrayList<Player> loaded = loadLines(
+                    "Lower,st,rw,100,0,70,30,80,0",
+                    "NoSecond,GK,,45,20,66,32,78,91");
+            check(loaded.size() == 2, "CSV load still accepts lowercase positions, 0 and 100, and an empty secondary");
+            check(loaded.size() == 2 && loaded.get(0).getPrimaryPosition().equals("ST")
+                    && loaded.get(0).getPace() == 100, "CSV load normalises a lowercase position and keeps 100");
+        } catch (IOException e) {
+            check(false, "CSV edge test could not write a temp file: " + e.getMessage());
         }
     }
 
