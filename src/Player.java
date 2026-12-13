@@ -1,5 +1,7 @@
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 
 public class Player {
@@ -107,29 +109,77 @@ public class Player {
         return goalkeeping;
     }
 
-    public int getSuitabilityScore(String position) {
+    /**
+     * How much each rating counts for a role, in percent (they add up to 100).
+     * Empty for an unknown role. The suitability score and the compare screen
+     * both read from here, so the weights only live in one place.
+     */
+    public static LinkedHashMap<String, Integer> getRoleWeights(String position) {
         String role = position.toUpperCase();
-        int score;
+        LinkedHashMap<String, Integer> w = new LinkedHashMap<>();
 
         if (role.equals("GK")) {
-            score = (goalkeeping * 75 + passing * 10 + stamina * 10 + pace * 5) / 100;
+            w.put("goalkeeping", 75); w.put("passing", 10); w.put("stamina", 10); w.put("pace", 5);
         } else if (role.equals("CB")) {
-            score = (defending * 50 + stamina * 20 + pace * 15 + passing * 15) / 100;
+            w.put("defending", 50); w.put("stamina", 20); w.put("pace", 15); w.put("passing", 15);
         } else if (role.equals("LB") || role.equals("RB")) {
-            score = (defending * 30 + pace * 25 + stamina * 25 + passing * 20) / 100;
+            w.put("defending", 30); w.put("pace", 25); w.put("stamina", 25); w.put("passing", 20);
         } else if (role.equals("CDM")) {
-            score = (defending * 30 + passing * 30 + stamina * 25 + pace * 10 + shooting * 5) / 100;
+            w.put("defending", 30); w.put("passing", 30); w.put("stamina", 25); w.put("pace", 10); w.put("shooting", 5);
         } else if (role.equals("CM")) {
-            score = (passing * 35 + stamina * 25 + defending * 15 + pace * 15 + shooting * 10) / 100;
+            w.put("passing", 35); w.put("stamina", 25); w.put("defending", 15); w.put("pace", 15); w.put("shooting", 10);
         } else if (role.equals("CAM")) {
-            score = (passing * 35 + shooting * 30 + pace * 20 + stamina * 15) / 100;
+            w.put("passing", 35); w.put("shooting", 30); w.put("pace", 20); w.put("stamina", 15);
         } else if (role.equals("LM") || role.equals("RM") || role.equals("LW") || role.equals("RW")) {
-            score = (pace * 35 + passing * 25 + shooting * 25 + stamina * 15) / 100;
+            w.put("pace", 35); w.put("passing", 25); w.put("shooting", 25); w.put("stamina", 15);
         } else if (role.equals("ST")) {
-            score = (shooting * 45 + pace * 25 + stamina * 20 + passing * 10) / 100;
-        } else {
+            w.put("shooting", 45); w.put("pace", 25); w.put("stamina", 20); w.put("passing", 10);
+        }
+        return w;
+    }
+
+    /** One rating by name: pace, shooting, passing, defending, stamina or goalkeeping. */
+    public int getRating(String attribute) {
+        switch (attribute) {
+            case "pace": return pace;
+            case "shooting": return shooting;
+            case "passing": return passing;
+            case "defending": return defending;
+            case "stamina": return stamina;
+            case "goalkeeping": return goalkeeping;
+            default: throw new IllegalArgumentException("Unknown rating: " + attribute);
+        }
+    }
+
+    /**
+     * The rating that does the most to separate two players for a role: the biggest
+     * (difference x weight). Returns null when they're equal on every rating the role uses.
+     */
+    public static String biggestDifference(Player first, Player second, String position) {
+        String best = null;
+        int bestImpact = 0;
+        for (Map.Entry<String, Integer> entry : getRoleWeights(position).entrySet()) {
+            int impact = Math.abs(first.getRating(entry.getKey()) - second.getRating(entry.getKey())) * entry.getValue();
+            if (impact > bestImpact) {
+                bestImpact = impact;
+                best = entry.getKey();
+            }
+        }
+        return best;
+    }
+
+    public int getSuitabilityScore(String position) {
+        String role = position.toUpperCase();
+        LinkedHashMap<String, Integer> weights = getRoleWeights(role);
+        if (weights.isEmpty()) {
             return 0;
         }
+
+        int weighted = 0;
+        for (Map.Entry<String, Integer> entry : weights.entrySet()) {
+            weighted += getRating(entry.getKey()) * entry.getValue();
+        }
+        int score = weighted / 100;
 
         if (primaryPosition.equals(role)) {
             score += 7;

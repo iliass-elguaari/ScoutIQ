@@ -12,7 +12,7 @@ The project was designed to be understandable without external frameworks while 
 - Primary and secondary player positions
 - Position-specific suitability scoring from 0 to 100
 - Rank the top players for any supported position
-- Compare two players for a chosen role
+- Compare two players for a chosen role, with the rating that makes the biggest difference (e.g. "shooting (20 vs 45), which counts for 45% of a ST score")
 - Generate the best possible lineup without reusing players (exact optimisation, not just greedy)
 - Recommend the formation that suits the squad best
 - Supported formations:

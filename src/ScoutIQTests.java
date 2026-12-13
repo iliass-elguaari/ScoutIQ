@@ -30,6 +30,9 @@ public class ScoutIQTests {
         testAdvisorPicks4231ForADoublePivotSquad();
         testAdvisorRanksEveryFormationBestFirst();
         testAdvisorHandlesAShortSquad();
+        testRoleWeightsAddUpTo100();
+        testBiggestDifferenceUsesTheRoleWeights();
+        testBiggestDifferenceIsNullWhenRatingsMatch();
 
         System.out.println();
         System.out.println("Tests passed: " + passed);
@@ -396,6 +399,45 @@ public class ScoutIQTests {
         roster.add(new Player("P13", "LM", "LW", 87, 76, 82, 58, 88, 5));
         roster.add(new Player("P14", "RM", "RW", 88, 79, 80, 55, 86, 5));
         return roster;
+    }
+
+    private static void testRoleWeightsAddUpTo100() {
+        boolean allHundred = true;
+        for (String role : new String[] {"GK", "LB", "CB", "RB", "CDM", "CM", "CAM", "LM", "RM", "LW", "RW", "ST"}) {
+            int total = 0;
+            for (int weight : Player.getRoleWeights(role).values()) {
+                total += weight;
+            }
+            if (total != 100) {
+                allHundred = false;
+            }
+        }
+        check(allHundred, "Every role's rating weights add up to 100%");
+        check(Player.getRoleWeights("XYZ").isEmpty(), "An unknown role has no weights");
+    }
+
+    private static void testBiggestDifferenceUsesTheRoleWeights() {
+        // Shooting is 20 apart and pace is 30 apart. For a striker shooting counts 45%
+        // (20 x 45 = 900) and pace 25% (30 x 25 = 750), so shooting is the bigger reason.
+        Player sniper = new Player("Sniper", "ST", "-", 60, 90, 60, 40, 70, 5);
+        Player runner = new Player("Runner", "ST", "-", 90, 70, 60, 40, 70, 5);
+        check("shooting".equals(Player.biggestDifference(sniper, runner, "ST")),
+                "Compare names the rating with the biggest weighted gap (shooting for ST)");
+        // For a winger pace counts 35% (30 x 35 = 1050) and shooting 25% (20 x 25 = 500).
+        check("pace".equals(Player.biggestDifference(sniper, runner, "RW")),
+                "The same two players differ mostly on pace for a winger");
+    }
+
+    private static void testBiggestDifferenceIsNullWhenRatingsMatch() {
+        // Same ratings, only the positions differ: the gap is the +7 bonus, not a rating.
+        Player striker = new Player("A", "ST", "-", 80, 80, 80, 80, 80, 5);
+        Player midfielder = new Player("B", "CM", "-", 80, 80, 80, 80, 80, 5);
+        check(Player.biggestDifference(striker, midfielder, "ST") == null,
+                "No rating is named when the ratings are the same");
+        // Goalkeeping only matters for GK, so it never shows up for an outfield role.
+        Player keeper = new Player("C", "ST", "-", 80, 80, 80, 80, 80, 90);
+        check(Player.biggestDifference(striker, keeper, "ST") == null,
+                "Ratings a role doesn't use are ignored");
     }
 
     private static void check(boolean condition, String name) {

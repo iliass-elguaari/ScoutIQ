@@ -230,6 +230,10 @@ public class ScoutIQ {
             System.out.println("Invalid player number.");
             return;
         }
+        if (firstIndex == secondIndex) {
+            System.out.println("Pick two different players.");
+            return;
+        }
 
         String position = readPosition("Position to compare them for");
         Player first = players.get(firstIndex);
@@ -246,6 +250,16 @@ public class ScoutIQ {
             System.out.println(second.getName() + " is the stronger fit for " + position + ".");
         } else {
             System.out.println("They have the same suitability score.");
+        }
+
+        // Say why, so the numbers mean something: the rating that moves the score the most.
+        String reason = Player.biggestDifference(first, second, position);
+        if (reason != null) {
+            int weight = Player.getRoleWeights(position).get(reason);
+            System.out.println("Biggest difference: " + reason + " (" + first.getRating(reason) + " vs "
+                    + second.getRating(reason) + "), which counts for " + weight + "% of a " + position + " score.");
+        } else if (firstScore != secondScore) {
+            System.out.println("Their ratings for this role are the same, so the gap is the position bonus.");
         }
     }
 
