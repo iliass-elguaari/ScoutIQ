@@ -12,6 +12,7 @@ public class ScoutIQTests {
 
     public static void main(String[] args) {
         testPrimaryPositionBonus();
+        testSuitabilityPositionBonusesAndCap();
         testLineupHasElevenUniquePlayers();
         testRankingOrder();
         testOverallFitRange();
@@ -43,6 +44,19 @@ public class ScoutIQTests {
         Player player = new Player("Test", "ST", "RW", 80, 90, 70, 40, 80, 5);
         int strikerScore = player.getSuitabilityScore("ST");
         check(strikerScore > 0 && strikerScore <= 100, "Primary-position suitability score stays in range");
+    }
+
+    private static void testSuitabilityPositionBonusesAndCap() {
+        // Every outfield stat is 80, so each outfield role's base score is exactly 80.
+        Player player = new Player("Even", "ST", "RW", 80, 80, 80, 80, 80, 5);
+        check(player.getSuitabilityScore("ST") == 87, "Primary position adds a +7 bonus to the base score");
+        check(player.getSuitabilityScore("RW") == 83, "Secondary position adds a +3 bonus to the base score");
+        check(player.getSuitabilityScore("CAM") == 80, "Other positions get no bonus");
+        check(player.getSuitabilityScore("st") == 87, "Suitability lookup ignores the case of the position");
+        check(player.getSuitabilityScore("XYZ") == 0, "Unknown position scores 0");
+
+        Player star = new Player("Star", "ST", "-", 99, 99, 99, 99, 99, 5);
+        check(star.getSuitabilityScore("ST") == 100, "Suitability is capped at 100 after the position bonus");
     }
 
     private static void testLineupHasElevenUniquePlayers() {
