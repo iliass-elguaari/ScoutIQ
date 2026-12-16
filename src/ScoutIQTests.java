@@ -26,6 +26,7 @@ public class ScoutIQTests {
         testOptimalLineupWithShortRoster();
         testBenchSkipsStartersAndIsSortedByOverall();
         testTeamRatingsForEmptyLineupAreZero();
+        testLineRatingsAverageOnlyTheirOwnRoles();
         testAdvisorPicks442ForATwoStrikerSquad();
         testAdvisorPicks4231ForADoublePivotSquad();
         testAdvisorRanksEveryFormationBestFirst();
@@ -311,6 +312,50 @@ public class ScoutIQTests {
                         && analyzer.calculateAttack(lineup, formation) == 0
                         && analyzer.calculateGoalkeeping(lineup, formation) == 0,
                 "Team ratings are 0 for an empty roster instead of crashing");
+    }
+
+    private static void testLineRatingsAverageOnlyTheirOwnRoles() {
+        // 4-2-3-1 has both CDM spots, so it checks that CDM counts as midfield.
+        Formation formation = Formation.create4231();
+        LinkedHashMap<String, Player> lineup = new LinkedHashMap<>();
+        lineup.put("GK", new Player("Keeper", "GK", "-", 50, 10, 60, 30, 70, 90));
+        lineup.put("LB", new Player("Left Back", "LB", "-", 85, 40, 70, 80, 82, 5));
+        lineup.put("CB1", new Player("Centre Back 1", "CB", "-", 60, 30, 55, 88, 86, 5));
+        lineup.put("CB2", new Player("Centre Back 2", "CB", "-", 58, 35, 60, 84, 90, 5));
+        lineup.put("RB", new Player("Right Back", "RB", "-", 82, 45, 72, 78, 80, 5));
+        lineup.put("CDM1", new Player("Holder 1", "CDM", "-", 65, 50, 80, 82, 84, 5));
+        lineup.put("CDM2", new Player("Holder 2", "CDM", "-", 70, 55, 85, 75, 78, 5));
+        lineup.put("LW", new Player("Left Wing", "LW", "-", 92, 80, 82, 35, 65, 5));
+        lineup.put("CAM", new Player("Playmaker", "CAM", "-", 78, 84, 92, 45, 70, 5));
+        lineup.put("RW", new Player("Right Wing", "RW", "-", 90, 83, 80, 38, 68, 5));
+        lineup.put("ST", new Player("Striker", "ST", "-", 86, 93, 74, 30, 85, 5));
+        TeamAnalyzer analyzer = new TeamAnalyzer();
+
+        int defense = (score(lineup, "LB", "LB") + score(lineup, "CB1", "CB")
+                + score(lineup, "CB2", "CB") + score(lineup, "RB", "RB")) / 4;
+        int midfield = (score(lineup, "CDM1", "CDM") + score(lineup, "CDM2", "CDM")
+                + score(lineup, "CAM", "CAM")) / 3;
+        int attack = (score(lineup, "LW", "LW") + score(lineup, "RW", "RW")
+                + score(lineup, "ST", "ST")) / 3;
+
+        check(analyzer.calculateDefense(lineup, formation) == defense,
+                "Defense averages only the full backs and centre backs, not the keeper");
+        check(analyzer.calculateMidfield(lineup, formation) == midfield,
+                "Midfield averages the CDM and CAM spots");
+        check(analyzer.calculateAttack(lineup, formation) == attack,
+                "Attack averages only the wingers and the striker");
+        check(analyzer.calculateGoalkeeping(lineup, formation) == score(lineup, "GK", "GK"),
+                "Goalkeeping is the keeper's own GK score");
+
+        lineup.put("CB2", null);
+        int defenseWithGap = (score(lineup, "LB", "LB") + score(lineup, "CB1", "CB")
+                + score(lineup, "RB", "RB")) / 3;
+        check(analyzer.calculateDefense(lineup, formation) == defenseWithGap,
+                "An empty spot is left out of its line's average instead of counting as 0");
+    }
+
+    private static int score(LinkedHashMap<String, Player> lineup, String spot, String role) {
+        return lineup.get(spot).getSuitabilityScore(role);
     }
 
     private static void testAdvisorPicks442ForATwoStrikerSquad() {
