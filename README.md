@@ -20,6 +20,7 @@ The project was designed to be understandable without external frameworks while 
   - 4-4-2
   - 4-2-3-1
 - Team ratings for goalkeeping, defense, midfield, attack, and overall fit
+- "Where to improve": the weakest spot in the lineup and the rating that costs that player the most for the role (e.g. "Their passing (86) costs the most there, at 35% of a CM score")
 - Recommended bench from unused players
 - Save and load CSV rosters
 - Built-in fictional sample roster
@@ -77,7 +78,7 @@ Finds the lineup with the highest total fit for a formation using subset dynamic
 Answers "which formation should this squad play?". It builds the optimal lineup for 4-3-3, 4-4-2 and 4-2-3-1 and ranks them by total fit. Every formation has 11 spots, so the totals compare fairly: a squad with two real strikers and wide midfielders comes out as 4-4-2, a squad built around two holding midfielders comes out as 4-2-3-1. Menu option 12.
 
 ### TeamAnalyzer
-Calculates goalkeeping, defense, midfield, attack, and overall lineup scores.
+Calculates goalkeeping, defense, midfield, attack, and overall lineup scores, and finds the weakest spot (the lowest fit for its role; an empty spot always counts as the weakest). For that player, `Player.costliestRating` picks the rating with the biggest (100 - rating) x weight, which is the one that would raise the fit the most.
 
 ### PlayerFileManager
 Handles saving and loading player data using CSV files. Names that contain commas or quotes are written as quoted CSV fields and read back intact. When loading, a row with a typo (an unknown position like `STR`, a rating outside 0 to 100, or no name) is skipped with a message that says which line and what is wrong, instead of quietly turning the player into a CM or capping the rating.
@@ -86,7 +87,7 @@ Handles saving and loading player data using CSV files. Names that contain comma
 Contains the console menu and connects all of the other classes together.
 
 ### ScoutIQTests
-Runs automated checks for scoring, lineup uniqueness, ranking order, team rating ranges, the bench, CSV round trips and bad rows, the optimal lineup (against greedy and a brute-force search), and the formation advisor.
+Runs automated checks for scoring, lineup uniqueness, ranking order, team rating ranges, the bench, CSV round trips and bad rows, the optimal lineup (against greedy and a brute-force search), the formation advisor, and the weakest-spot advice.
 
 ## How to Run on macOS / Linux
 

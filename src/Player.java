@@ -168,6 +168,24 @@ public class Player {
         return best;
     }
 
+    /**
+     * The rating that costs this player the most fit points for a role: the biggest
+     * (100 - rating) x weight. It's the first thing to train, or to look for in a
+     * replacement. Returns null for an unknown role or when every rating it uses is 100.
+     */
+    public String costliestRating(String position) {
+        String worst = null;
+        int worstCost = 0;
+        for (Map.Entry<String, Integer> entry : getRoleWeights(position).entrySet()) {
+            int cost = (100 - getRating(entry.getKey())) * entry.getValue();
+            if (cost > worstCost) {
+                worstCost = cost;
+                worst = entry.getKey();
+            }
+        }
+        return worst;
+    }
+
     public int getSuitabilityScore(String position) {
         String role = position.toUpperCase();
         LinkedHashMap<String, Integer> weights = getRoleWeights(role);

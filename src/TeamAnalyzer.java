@@ -38,6 +38,25 @@ public class TeamAnalyzer {
         return averageByRoles(lineup, formation, new String[] {"GK"});
     }
 
+    /**
+     * The spot where the lineup is weakest: the lowest fit for its role. An empty
+     * spot counts as 0, so it always comes first. Ties go to the earlier spot in
+     * the formation. Returns null for an empty lineup.
+     */
+    public String findWeakestSpot(LinkedHashMap<String, Player> lineup, Formation formation) {
+        String weakest = null;
+        int lowest = Integer.MAX_VALUE;
+        for (Map.Entry<String, Player> entry : lineup.entrySet()) {
+            Player player = entry.getValue();
+            int fit = player == null ? 0 : player.getSuitabilityScore(formation.getRoleForSpot(entry.getKey()));
+            if (fit < lowest) {
+                lowest = fit;
+                weakest = entry.getKey();
+            }
+        }
+        return weakest;
+    }
+
     private int averageByRoles(LinkedHashMap<String, Player> lineup,
                                Formation formation,
                                String[] roles) {

@@ -306,7 +306,36 @@ public class ScoutIQ {
         }
 
         printTeamAnalysis(lineup, formation);
+        printWeakestSpot(lineup, formation);
         printBench(lineup);
+    }
+
+    // Points at the one spot to fix first, and what to look for there.
+    private static void printWeakestSpot(LinkedHashMap<String, Player> lineup, Formation formation) {
+        String spot = teamAnalyzer.findWeakestSpot(lineup, formation);
+        if (spot == null) {
+            return;
+        }
+        String role = formation.getRoleForSpot(spot);
+        LinkedHashMap<String, Integer> weights = Player.getRoleWeights(role);
+        Player player = lineup.get(spot);
+
+        System.out.println();
+        System.out.println("WHERE TO IMPROVE");
+        System.out.println("----------------");
+        if (player == null) {
+            String first = weights.keySet().iterator().next();
+            System.out.println(spot + " has no player. For a " + role + ", " + first
+                    + " counts the most (" + weights.get(first) + "% of the score).");
+            return;
+        }
+        System.out.println(spot + " is the weakest spot: " + player.getName()
+                + " (fit " + player.getSuitabilityScore(role) + "/100).");
+        String rating = player.costliestRating(role);
+        if (rating != null) {
+            System.out.println("Their " + rating + " (" + player.getRating(rating) + ") costs the most there, at "
+                    + weights.get(rating) + "% of a " + role + " score. Look for a " + role + " with better " + rating + ".");
+        }
     }
 
     private static void recommendFormation() {

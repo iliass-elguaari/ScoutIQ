@@ -34,6 +34,11 @@ public class ScoutIQTests {
         testRoleWeightsAddUpTo100();
         testBiggestDifferenceUsesTheRoleWeights();
         testBiggestDifferenceIsNullWhenRatingsMatch();
+        testWeakestSpotIsTheLowestFit();
+        testEmptySpotIsTheWeakest();
+        testWeakestSpotOfEmptyLineupIsNull();
+        testCostliestRatingUsesTheRoleWeights();
+        testCostliestRatingIsNullForAPerfectPlayer();
 
         System.out.println();
         System.out.println("Tests passed: " + passed);
@@ -483,6 +488,54 @@ public class ScoutIQTests {
         Player keeper = new Player("C", "ST", "-", 80, 80, 80, 80, 80, 90);
         check(Player.biggestDifference(striker, keeper, "ST") == null,
                 "Ratings a role doesn't use are ignored");
+    }
+
+    private static void testWeakestSpotIsTheLowestFit() {
+        Formation formation = Formation.create433();
+        LinkedHashMap<String, Player> lineup = new OptimalLineupGenerator().generateLineup(makeRoster(), formation);
+        TeamAnalyzer analyzer = new TeamAnalyzer();
+        String weakest = analyzer.findWeakestSpot(lineup, formation);
+
+        int weakestFit = lineup.get(weakest).getSuitabilityScore(formation.getRoleForSpot(weakest));
+        boolean lowest = true;
+        for (String spot : lineup.keySet()) {
+            if (lineup.get(spot).getSuitabilityScore(formation.getRoleForSpot(spot)) < weakestFit) {
+                lowest = false;
+            }
+        }
+        check(lowest, "Weakest spot has the lowest fit in the lineup");
+    }
+
+    private static void testEmptySpotIsTheWeakest() {
+        Formation formation = Formation.create433();
+        LinkedHashMap<String, Player> lineup = new OptimalLineupGenerator().generateLineup(makeRoster(), formation);
+        String lastSpot = null;
+        for (String spot : lineup.keySet()) {
+            lastSpot = spot;
+        }
+        lineup.put(lastSpot, null);
+        check(lastSpot.equals(new TeamAnalyzer().findWeakestSpot(lineup, formation)),
+                "An empty spot is always the weakest");
+    }
+
+    private static void testWeakestSpotOfEmptyLineupIsNull() {
+        check(new TeamAnalyzer().findWeakestSpot(new LinkedHashMap<>(), Formation.create433()) == null,
+                "An empty lineup has no weakest spot");
+    }
+
+    private static void testCostliestRatingUsesTheRoleWeights() {
+        // Pace 60 is 40 points short at 25% (1000); defending 70 is 30 short at 30% (900).
+        Player fullBack = new Player("Full Back", "RB", "-", 60, 50, 90, 70, 90, 5);
+        check("pace".equals(fullBack.costliestRating("RB")), "Costliest rating weighs the gap by how much it counts");
+        // Shooting 50 doesn't matter for a centre-back at all.
+        Player centreBack = new Player("Centre Back", "CB", "-", 90, 50, 90, 80, 90, 5);
+        check("defending".equals(centreBack.costliestRating("CB")), "Costliest rating ignores ratings the role doesn't use");
+        check(centreBack.costliestRating("XYZ") == null, "Costliest rating is null for an unknown role");
+    }
+
+    private static void testCostliestRatingIsNullForAPerfectPlayer() {
+        Player perfect = new Player("Perfect", "ST", "-", 100, 100, 100, 100, 100, 5);
+        check(perfect.costliestRating("ST") == null, "A player with 100 in every rating the role uses has nothing to fix");
     }
 
     private static void check(boolean condition, String name) {
